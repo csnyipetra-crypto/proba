@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diák Sorsoló és Csoportképző</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #0056b3;
+            border-bottom: 2px solid #ccc;
+            padding-bottom: 10px;
+            text-align: center;
+        }
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box; /* padding ne növelje a méretet */
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #groupCount {
+            width: 50px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            text-align: center;
+        }
+        #results {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #e9ecef;
+        }
+        #results h2 {
+            color: #28a745;
+            margin-top: 0;
+        }
+        #results h3 {
+            border-bottom: 1px dashed #aaa;
+            padding-bottom: 5px;
+        }
+        .winner {
+            font-size: 2.5em;
+            color: #dc3545;
+            font-weight: bold;
+            text-align: center;
+            padding: 10px;
+            background-color: #fff3cd;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Diák Sorsoló és Csoportképző</h1>
+
+        <label for="studentList">Diákok nevei (egyet egy sorba):</label>
+        <textarea id="studentList" placeholder="Példa:
+Nagy Anna
+Kovács Bence
+Tóth Cili
+Kiss Dávid
+Varga Éva
+Horváth Ferenc
+Szabó Gabi
+Molnár Huba
+...">
+Nagy Anna
+Kovács Bence
+Tóth Cili
+Kiss Dávid
+Varga Éva
+Horváth Ferenc
+Szabó Gabi
+Molnár Huba
+Fekete Ildikó
+Piros János
+Zöld Károly
+Kék Lilla
+</textarea>
+
+        <div class="controls">
+            <button onclick="randomizeStudents()">Diákok random sorba</button>
+
+            <input type="number" id="groupCount" value="3" min="1" aria-label="Csoportok száma">
+            <button onclick="divideIntoGroups()">Csoportokra osztás</button>
+
+            <button onclick="pickOneStudent()">Diák sorsolása (Random Pick)</button>
+        </div>
+
+        <div id="results">
+            Válaszd ki a fenti funkciók egyikét!
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * Segédfüggvény: Beolvassa a diákok neveit a textarea-ból.
+         * @returns {string[]} A diákok neveit tartalmazó tömb.
+         */
+        function getStudents() {
+            const listText = document.getElementById('studentList').value;
+            // Soronként szétválasztja, eltávolítja az üres sorokat és a felesleges szóközöket
+            return listText.split('\n')
+                           .map(name => name.trim())
+                           .filter(name => name.length > 0);
+        }
+
+        /**
+         * 1. Funkció: Diákok random sorba rakása.
+         */
+        function randomizeStudents() {
+            let students = getStudents();
+            const resultsDiv = document.getElementById('results');
+
+            if (students.length === 0) {
+                resultsDiv.innerHTML = "<h2>Hiba:</h2><p>Nincs diák megadva a listában.</p>";
+                return;
+            }
+
+            // Fisher-Yates (Knuth) Keverés (Shuffle) algoritmus
+            for (let i = students.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                // Cserélje fel a students[i] és students[j] elemeket
+                [students[i], students[j]] = [students[j], students[i]];
+            }
+
+            const html = '<h2>Random sorrend:</h2><ol>' +
+                         students.map(s => `<li>${s}</li>`).join('') +
+                         '</ol>';
+            resultsDiv.innerHTML = html;
+        }
+
+        /**
+         * 2. Funkció: Csoportokba osztás.
+         */
+        function divideIntoGroups() {
+            let students = getStudents();
+            const resultsDiv = document.getElementById('results');
+
+            if (students.length === 0) {
+                resultsDiv.innerHTML = "<h2>Hiba:</h2><p>Nincs diák megadva a listában.</p>";
+                return;
+            }
+
+            const groupCount = parseInt(document.getElementById('groupCount').value, 10);
+            
+            if (groupCount <= 0 || isNaN(groupCount)) {
+                resultsDiv.innerHTML = "<h2>Hiba:</h2><p>Érvénytelen csoportszám. Adj meg egy pozitív számot.</p>";
+                return;
+            }
+
+            if (groupCount > students.length) {
+                resultsDiv.innerHTML = "<h2>Figyelem:</h2><p>A csoportok száma nagyobb, mint a diákok száma. Minden diák külön csoportba kerül.</p>";
+            }
+
+            // Először keverjük össze a diákokat, hogy a csoportok véletlenszerűek legyenek
+            for (let i = students.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [students[i], students[j]] = [students[j], students[i]];
+            }
+
+            // Inicializáljuk a csoportokat
+            let groups = Array.from({ length: groupCount }, () => []);
+
+            // Elosztjuk a diákokat ciklikusan
+            students.forEach((student, index) => {
+                const groupIndex = index % groupCount; // 0, 1, 2, 0, 1, 2, ...
+                groups[groupIndex].push(student);
+            });
+
+            let html = '<h2>Csoportok (' + groupCount + ' db):</h2>';
+            groups.forEach((group, index) => {
+                html += '<h3>' + (index + 1) + '. Csoport (' + group.length + ' fő)</h3>';
+                // Ha a csoport üres, csak azért, ha a csoportszám nagyon magas
+                if (group.length > 0) {
+                    html += '<ul>' + group.map(s => `<li>${s}</li>`).join('') + '</ul>';
+                } else {
+                    html += '<p>— Üres csoport —</p>';
+                }
+            });
+            
+            resultsDiv.innerHTML = html;
+        }
+
+        /**
+         * 3. Funkció: Egy véletlenszerű diák kisorsolása.
+         */
+        function pickOneStudent() {
+            const students = getStudents();
+            const resultsDiv = document.getElementById('results');
+
+            if (students.length === 0) {
+                resultsDiv.innerHTML = "<h2>Hiba:</h2><p>Nincs diák megadva a listában.</p>";
+                return;
+            }
+
+            // Kiválasztunk egy véletlenszerű indexet
+            const randomIndex = Math.floor(Math.random() * students.length);
+            const winner = students[randomIndex];
+
+            const html = `<h2>A kisorsolt diák:</h2>
+                          <p class="winner">${winner} 🎉</p>
+                          <p>Gratulálunk a nyertesnek!</p>`;
+            resultsDiv.innerHTML = html;
+        }
+    </script>
+
+</body>
+</html>
